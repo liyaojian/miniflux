@@ -236,6 +236,55 @@ func TestUpdateFeedEndpoint(t *testing.T) {
 	}
 }
 
+func TestUpdateFeedEntryRetentionDays(t *testing.T) {
+	t.Parallel()
+
+	regularUserClient, _ := newRegularUser(t)
+
+	feedID := servertest.NewFeedFixture(t).Subscribe(t, regularUserClient)
+
+	feed, err := regularUserClient.Feed(feedID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if feed.EntryRetentionDays != nil {
+		t.Fatalf(`A new feed should follow the global settings, got %d`, *feed.EntryRetentionDays)
+	}
+
+	for _, days := range []int{0, 30} {
+		updatedFeed, err := regularUserClient.UpdateFeed(feedID, &miniflux.FeedModificationRequest{EntryRetentionDays: new(days)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if updatedFeed.EntryRetentionDays == nil || *updatedFeed.EntryRetentionDays != days {
+			t.Fatalf(`Expected a retention period of %d days, got %v`, days, updatedFeed.EntryRetentionDays)
+		}
+	}
+
+	// Updating another field keeps the retention period.
+	updatedFeed, err := regularUserClient.UpdateFeed(feedID, &miniflux.FeedModificationRequest{Title: new("Retention")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updatedFeed.EntryRetentionDays == nil || *updatedFeed.EntryRetentionDays != 30 {
+		t.Fatalf(`Expected a retention period of 30 days, got %v`, updatedFeed.EntryRetentionDays)
+	}
+
+	updatedFeed, err = regularUserClient.UpdateFeed(feedID, &miniflux.FeedModificationRequest{EntryRetentionDays: new(-1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updatedFeed.EntryRetentionDays != nil {
+		t.Fatalf(`Expected the feed to follow the global settings, got %d`, *updatedFeed.EntryRetentionDays)
+	}
+
+	for _, days := range []int{-2, 36501} {
+		if _, err := regularUserClient.UpdateFeed(feedID, &miniflux.FeedModificationRequest{EntryRetentionDays: new(days)}); !errors.Is(err, miniflux.ErrBadRequest) {
+			t.Errorf(`A retention period of %d days should be rejected, got %v`, days, err)
+		}
+	}
+}
+
 func TestCannotHaveDuplicateFeedWhenUpdatingFeed(t *testing.T) {
 	t.Parallel()
 

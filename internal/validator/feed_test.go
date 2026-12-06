@@ -41,3 +41,24 @@ func TestValidateFeedModificationProxyURL(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateFeedModificationEntryRetentionDays(t *testing.T) {
+	tests := []struct {
+		days    int
+		wantErr bool
+	}{
+		{days: -2, wantErr: true},
+		{days: model.EntryRetentionFollowGlobal, wantErr: false},
+		{days: model.EntryRetentionForever, wantErr: false},
+		{days: 1, wantErr: false},
+		{days: model.MaxEntryRetentionDays, wantErr: false},
+		{days: model.MaxEntryRetentionDays + 1, wantErr: true},
+	}
+
+	for _, tc := range tests {
+		request := &model.FeedModificationRequest{EntryRetentionDays: &tc.days}
+		if err := ValidateFeedModification(nil, 0, 0, request); (err != nil) != tc.wantErr {
+			t.Errorf("days=%d: expected error %v, got %v", tc.days, tc.wantErr, err)
+		}
+	}
+}

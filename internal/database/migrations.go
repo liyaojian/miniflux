@@ -1617,4 +1617,12 @@ var migrations = [...]func(tx *sql.Tx) error{
 		`)
 		return err
 	},
+	func(tx *sql.Tx) (err error) {
+		// Per-feed entry retention: NULL follows the global cleanup settings,
+		// 0 keeps entries forever, and N > 0 removes entries older than N days.
+		_, err = tx.Exec(`
+			ALTER TABLE feeds ADD COLUMN entry_retention_days int CHECK (entry_retention_days >= 0);
+		`)
+		return err
+	},
 }

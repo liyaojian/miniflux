@@ -20,6 +20,15 @@ const (
 	DefaultFeedSortingDirection = "desc"
 )
 
+const (
+	// EntryRetentionFollowGlobal resets a feed to the global cleanup settings.
+	EntryRetentionFollowGlobal = -1
+	// EntryRetentionForever keeps the entries of a feed forever.
+	EntryRetentionForever = 0
+	// MaxEntryRetentionDays is the largest accepted retention period.
+	MaxEntryRetentionDays = 36500
+)
+
 // Feed represents a feed in the application.
 type Feed struct {
 	ID                          int64     `json:"id"`
@@ -63,6 +72,11 @@ type Feed struct {
 	NtfyTopic                   string    `json:"ntfy_topic"`
 	PushoverPriority            int       `json:"pushover_priority"`
 	ProxyURL                    string    `json:"proxy_url"`
+
+	// EntryRetentionDays overrides the global cleanup settings for this feed:
+	// nil follows the global settings, 0 keeps entries forever, and N > 0
+	// removes entries older than N days.
+	EntryRetentionDays *int `json:"entry_retention_days"`
 
 	// Non-persisted attributes
 	Category *Category `json:"category,omitempty"`
@@ -212,6 +226,11 @@ type FeedModificationRequest struct {
 	HideGlobally                *bool   `json:"hide_globally"`
 	DisableHTTP2                *bool   `json:"disable_http2"`
 	ProxyURL                    *string `json:"proxy_url"`
+
+	// EntryRetentionDays uses EntryRetentionFollowGlobal (-1) to go back to the
+	// global cleanup settings, since a JSON null cannot be told apart from an
+	// omitted field.
+	EntryRetentionDays *int `json:"entry_retention_days"`
 }
 
 // Patch updates a feed with modified values.
@@ -318,6 +337,14 @@ func (f *FeedModificationRequest) Patch(feed *Feed) {
 
 	if f.ProxyURL != nil {
 		feed.ProxyURL = *f.ProxyURL
+	}
+
+	if f.EntryRetentionDays != nil {
+		if *f.EntryRetentionDays == EntryRetentionFollowGlobal {
+			feed.EntryRetentionDays = nil
+		} else {
+			feed.EntryRetentionDays = new(*f.EntryRetentionDays)
+		}
 	}
 }
 

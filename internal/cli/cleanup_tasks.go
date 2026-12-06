@@ -48,6 +48,19 @@ func runCleanupTasks(store *storage.Storage) {
 		}
 	}
 
+	startTime = time.Now()
+	if rowsAffected, err := store.ArchiveEntriesByFeedRetention(config.Opts.CleanupArchiveBatchSize()); err != nil {
+		slog.Error("Unable to archive entries by feed retention", slog.Any("error", err))
+	} else {
+		slog.Info("Archiving entries by feed retention completed",
+			slog.Int64("feed_retention_entries_archived", rowsAffected),
+		)
+
+		if config.Opts.HasMetricsCollector() {
+			metric.ArchiveEntriesDuration.WithLabelValues("feed_retention").Observe(time.Since(startTime).Seconds())
+		}
+	}
+
 	if nbIcons, err := store.CleanupOrphanIcons(); err != nil {
 		slog.Error("Unable to clean orphan icons", slog.Any("error", err))
 	} else {

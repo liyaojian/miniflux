@@ -181,5 +181,12 @@ func ValidateFeedModification(store *storage.Storage, userID, feedID int64, requ
 		}
 	}
 
+	if request.EntryRetentionDays != nil {
+		days := *request.EntryRetentionDays
+		if days < model.EntryRetentionFollowGlobal || days > model.MaxEntryRetentionDays {
+			return locale.NewLocalizedError("error.feed_invalid_entry_retention_days", model.MaxEntryRetentionDays)
+		}
+	}
+
 	return nil
 }

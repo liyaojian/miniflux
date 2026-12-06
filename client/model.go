@@ -183,6 +183,7 @@ type Feed struct {
 	NtfyTopic                   string    `json:"ntfy_topic"`
 	PushoverEnabled             bool      `json:"pushover_enabled"`
 	PushoverPriority            int       `json:"pushover_priority"`
+	EntryRetentionDays          *int      `json:"entry_retention_days"`
 	Icon                        *FeedIcon `json:"icon"`
 }
 
@@ -241,6 +242,8 @@ type FeedModificationRequest struct {
 	HideGlobally                *bool   `json:"hide_globally"`
 	DisableHTTP2                *bool   `json:"disable_http2"`
 	ProxyURL                    *string `json:"proxy_url"`
+	// EntryRetentionDays: -1 follows the global cleanup settings, 0 keeps entries forever, N > 0 keeps them for N days.
+	EntryRetentionDays *int `json:"entry_retention_days"`
 }
 
 // FeedIcon represents the feed icon.

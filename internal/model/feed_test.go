@@ -376,3 +376,37 @@ func TestFeedScheduleNextCheckEntryFrequencyLargeNewTTL(t *testing.T) {
 		t.Error(`The next_check_at should be after timeBefore + entry frequency min interval`)
 	}
 }
+
+func TestFeedModificationRequestPatchEntryRetentionDays(t *testing.T) {
+	testCases := []struct {
+		name     string
+		current  *int
+		request  *int
+		expected *int
+	}{
+		{name: "omitted keeps the current value", current: new(30), request: nil, expected: new(30)},
+		{name: "follow global clears the value", current: new(30), request: new(EntryRetentionFollowGlobal), expected: nil},
+		{name: "forever", current: nil, request: new(EntryRetentionForever), expected: new(0)},
+		{name: "custom days", current: nil, request: new(90), expected: new(90)},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			feed := &Feed{EntryRetentionDays: tc.current}
+			(&FeedModificationRequest{EntryRetentionDays: tc.request}).Patch(feed)
+
+			switch {
+			case tc.expected == nil && feed.EntryRetentionDays != nil:
+				t.Fatalf(`Expected no retention period, got %d`, *feed.EntryRetentionDays)
+			case tc.expected != nil && feed.EntryRetentionDays == nil:
+				t.Fatalf(`Expected a retention period of %d, got none`, *tc.expected)
+			case tc.expected != nil && *feed.EntryRetentionDays != *tc.expected:
+				t.Fatalf(`Expected a retention period of %d, got %d`, *tc.expected, *feed.EntryRetentionDays)
+			}
+
+			if tc.request != nil && feed.EntryRetentionDays == tc.request {
+				t.Fatal(`The feed must not share the request pointer`)
+			}
+		})
+	}
+}

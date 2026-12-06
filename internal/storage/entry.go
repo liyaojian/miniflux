@@ -373,17 +373,20 @@ func (s *Storage) ArchiveEntries(status string, interval time.Duration, limit in
 		return 0, nil
 	}
 
+	// Feeds with their own retention period are handled by ArchiveEntriesByFeedRetention.
 	query := `
 		WITH to_delete AS (
-			SELECT id, feed_id, hash
-			FROM entries
+			SELECT e.id, e.feed_id, e.hash
+			FROM entries e
+			JOIN feeds f ON f.id = e.feed_id
 			WHERE
-				status=$1 AND
-				starred is false AND
-				share_code='' AND
-				created_at < now() - $2::interval
-			ORDER BY created_at ASC
-			FOR UPDATE SKIP LOCKED
+				e.status=$1 AND
+				e.starred is false AND
+				e.share_code='' AND
+				f.entry_retention_days IS NULL AND
+				e.created_at < now() - $2::interval
+			ORDER BY e.created_at ASC
+			FOR UPDATE OF e SKIP LOCKED
 			LIMIT $3
 		), deleted AS (
 			DELETE FROM entries
@@ -401,6 +404,51 @@ func (s *Storage) ArchiveEntries(status string, interval time.Duration, limit in
 	result, err := s.db.Exec(query, status, fmt.Sprintf("%d days", days), limit)
 	if err != nil {
 		return 0, fmt.Errorf(`store: unable to archive %s entries: %v`, status, err)
+	}
+
+	count, err := result.RowsAffected()
+	if err != nil {
+		return 0, fmt.Errorf(`store: unable to get the number of rows affected: %v`, err)
+	}
+
+	return count, nil
+}
+
+// ArchiveEntriesByFeedRetention deletes entries older than the retention period set on their feed,
+// regardless of their status, and records tombstones so they are not re-ingested.
+// Feeds that keep their entries forever (0) or follow the global settings (NULL) are skipped.
+func (s *Storage) ArchiveEntriesByFeedRetention(limit int) (int64, error) {
+	if limit <= 0 {
+		return 0, nil
+	}
+
+	query := `
+		WITH to_delete AS (
+			SELECT e.id, e.feed_id, e.hash
+			FROM entries e
+			JOIN feeds f ON f.id = e.feed_id
+			WHERE
+				f.entry_retention_days > 0 AND
+				e.starred is false AND
+				e.share_code='' AND
+				e.created_at < now() - make_interval(days => f.entry_retention_days)
+			ORDER BY e.created_at ASC
+			FOR UPDATE OF e SKIP LOCKED
+			LIMIT $1
+		), deleted AS (
+			DELETE FROM entries
+			USING to_delete
+			WHERE entries.id = to_delete.id
+			RETURNING entries.feed_id, entries.hash
+		)
+		INSERT INTO entry_tombstones (feed_id, hash)
+		SELECT feed_id, hash FROM deleted WHERE hash <> ''
+		ON CONFLICT (feed_id, hash) DO NOTHING
+	`
+
+	result, err := s.db.Exec(query, limit)
+	if err != nil {
+		return 0, fmt.Errorf(`store: unable to archive entries by feed retention: %v`, err)
 	}
 
 	count, err := result.RowsAffected()

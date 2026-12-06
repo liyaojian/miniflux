@@ -10,6 +10,13 @@ import (
 	"miniflux.app/v2/internal/model"
 )
 
+// Entry retention modes of the feed form.
+const (
+	EntryRetentionModeGlobal  = "global"
+	EntryRetentionModeForever = "forever"
+	EntryRetentionModeCustom  = "custom"
+)
+
 // FeedForm represents a feed form in the UI
 type FeedForm struct {
 	FeedURL                     string
@@ -49,6 +56,38 @@ type FeedForm struct {
 	PushoverEnabled  bool
 	PushoverPriority int
 	ProxyURL         string
+
+	EntryRetentionMode string
+	EntryRetentionDays int
+}
+
+// NewEntryRetentionFields returns the form fields matching the retention period of a feed.
+func NewEntryRetentionFields(days *int) (mode string, customDays int) {
+	switch {
+	case days == nil:
+		return EntryRetentionModeGlobal, 0
+	case *days == model.EntryRetentionForever:
+		return EntryRetentionModeForever, 0
+	default:
+		return EntryRetentionModeCustom, *days
+	}
+}
+
+// EntryRetentionRequestValue returns the retention period to send in a FeedModificationRequest.
+// A custom period below one day is mapped to an out-of-range value so the validator rejects it
+// instead of silently turning it into "forever" (0) or "follow global" (-1).
+func (f FeedForm) EntryRetentionRequestValue() int {
+	switch f.EntryRetentionMode {
+	case EntryRetentionModeForever:
+		return model.EntryRetentionForever
+	case EntryRetentionModeCustom:
+		if f.EntryRetentionDays < 1 {
+			return model.EntryRetentionFollowGlobal - 1
+		}
+		return f.EntryRetentionDays
+	default:
+		return model.EntryRetentionFollowGlobal
+	}
 }
 
 // Merge updates the fields of the given feed.
@@ -88,6 +127,11 @@ func (f FeedForm) Merge(feed *model.Feed) *model.Feed {
 	feed.PushoverEnabled = f.PushoverEnabled
 	feed.PushoverPriority = f.PushoverPriority
 	feed.ProxyURL = f.ProxyURL
+	if days := f.EntryRetentionRequestValue(); days == model.EntryRetentionFollowGlobal {
+		feed.EntryRetentionDays = nil
+	} else {
+		feed.EntryRetentionDays = &days
+	}
 	return feed
 }
 
@@ -106,6 +150,11 @@ func NewFeedForm(r *http.Request) *FeedForm {
 	pushoverPriority, err := strconv.Atoi(r.FormValue("pushover_priority"))
 	if err != nil {
 		pushoverPriority = 0
+	}
+
+	entryRetentionDays, err := strconv.Atoi(r.FormValue("entry_retention_days"))
+	if err != nil {
+		entryRetentionDays = 0
 	}
 
 	return &FeedForm{
@@ -142,5 +191,7 @@ func NewFeedForm(r *http.Request) *FeedForm {
 		PushoverEnabled:             r.FormValue("pushover_enabled") == "1",
 		PushoverPriority:            pushoverPriority,
 		ProxyURL:                    r.FormValue("proxy_url"),
+		EntryRetentionMode:          r.FormValue("entry_retention_mode"),
+		EntryRetentionDays:          entryRetentionDays,
 	}
 }
