@@ -74,7 +74,7 @@ func (h *handler) showEditFeedPage(w http.ResponseWriter, r *http.Request) {
 		PushoverPriority:            feed.PushoverPriority,
 		ProxyURL:                    feed.ProxyURL,
 	}
-	feedForm.EntryRetentionMode, feedForm.EntryRetentionDays = form.NewEntryRetentionFields(feed.EntryRetentionDays)
+	feedForm.EntryRetentionDays = form.FormatEntryRetentionDays(feed.EntryRetentionDays)
 
 	view := view.New(h.tpl, r)
 	view.Set("form", feedForm)

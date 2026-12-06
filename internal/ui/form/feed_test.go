@@ -4,6 +4,9 @@
 package form // import "miniflux.app/v2/internal/ui/form"
 
 import (
+	"net/http/httptest"
+	"net/url"
+	"strings"
 	"testing"
 
 	"miniflux.app/v2/internal/model"
@@ -11,66 +14,71 @@ import (
 
 func TestFeedFormEntryRetentionRequestValue(t *testing.T) {
 	testCases := []struct {
-		mode     string
-		days     int
+		days     string
 		expected int
 	}{
-		{mode: "", days: 30, expected: model.EntryRetentionFollowGlobal},
-		{mode: EntryRetentionModeGlobal, days: 30, expected: model.EntryRetentionFollowGlobal},
-		{mode: EntryRetentionModeForever, days: 30, expected: model.EntryRetentionForever},
-		{mode: EntryRetentionModeCustom, days: 30, expected: 30},
+		{days: "", expected: model.EntryRetentionFollowGlobal},
+		{days: "0", expected: model.EntryRetentionForever},
+		{days: "30", expected: 30},
 	}
 
 	for _, tc := range testCases {
-		f := FeedForm{EntryRetentionMode: tc.mode, EntryRetentionDays: tc.days}
+		f := FeedForm{EntryRetentionDays: tc.days}
 		if got := f.EntryRetentionRequestValue(); got != tc.expected {
-			t.Errorf(`mode=%q days=%d: expected %d, got %d`, tc.mode, tc.days, tc.expected, got)
+			t.Errorf(`days=%q: expected %d, got %d`, tc.days, tc.expected, got)
 		}
 	}
 }
 
-func TestFeedFormCustomEntryRetentionBelowOneDayIsOutOfRange(t *testing.T) {
-	for _, days := range []int{0, -1} {
-		f := FeedForm{EntryRetentionMode: EntryRetentionModeCustom, EntryRetentionDays: days}
+func TestFeedFormInvalidEntryRetentionIsOutOfRange(t *testing.T) {
+	for _, days := range []string{"-1", "-5", "1.5", "abc"} {
+		f := FeedForm{EntryRetentionDays: days}
 		if got := f.EntryRetentionRequestValue(); got >= model.EntryRetentionFollowGlobal {
-			t.Errorf(`days=%d: expected a value the validator rejects, got %d`, days, got)
+			t.Errorf(`days=%q: expected a value the validator rejects, got %d`, days, got)
 		}
 	}
 }
 
-func TestNewEntryRetentionFields(t *testing.T) {
+func TestFormatEntryRetentionDays(t *testing.T) {
 	testCases := []struct {
-		days         *int
-		expectedMode string
-		expectedDays int
+		days     *int
+		expected string
 	}{
-		{days: nil, expectedMode: EntryRetentionModeGlobal, expectedDays: 0},
-		{days: new(0), expectedMode: EntryRetentionModeForever, expectedDays: 0},
-		{days: new(45), expectedMode: EntryRetentionModeCustom, expectedDays: 45},
+		{days: nil, expected: ""},
+		{days: new(0), expected: "0"},
+		{days: new(45), expected: "45"},
 	}
 
 	for _, tc := range testCases {
-		mode, days := NewEntryRetentionFields(tc.days)
-		if mode != tc.expectedMode || days != tc.expectedDays {
-			t.Errorf(`Expected (%q, %d), got (%q, %d)`, tc.expectedMode, tc.expectedDays, mode, days)
+		if got := FormatEntryRetentionDays(tc.days); got != tc.expected {
+			t.Errorf(`Expected %q, got %q`, tc.expected, got)
 		}
+	}
+}
+
+func TestNewFeedFormTrimsEntryRetentionDays(t *testing.T) {
+	r := httptest.NewRequest("POST", "/", strings.NewReader(url.Values{"entry_retention_days": {" 0 "}}.Encode()))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+
+	if got := NewFeedForm(r).EntryRetentionDays; got != "0" {
+		t.Fatalf(`Expected "0", got %q`, got)
 	}
 }
 
 func TestFeedFormMergeEntryRetention(t *testing.T) {
 	feed := &model.Feed{Category: &model.Category{}, EntryRetentionDays: new(30)}
 
-	FeedForm{EntryRetentionMode: EntryRetentionModeGlobal}.Merge(feed)
+	FeedForm{EntryRetentionDays: ""}.Merge(feed)
 	if feed.EntryRetentionDays != nil {
 		t.Fatalf(`Expected no retention period, got %d`, *feed.EntryRetentionDays)
 	}
 
-	FeedForm{EntryRetentionMode: EntryRetentionModeForever}.Merge(feed)
+	FeedForm{EntryRetentionDays: "0"}.Merge(feed)
 	if feed.EntryRetentionDays == nil || *feed.EntryRetentionDays != 0 {
 		t.Fatalf(`Expected to keep entries forever, got %v`, feed.EntryRetentionDays)
 	}
 
-	FeedForm{EntryRetentionMode: EntryRetentionModeCustom, EntryRetentionDays: 7}.Merge(feed)
+	FeedForm{EntryRetentionDays: "7"}.Merge(feed)
 	if feed.EntryRetentionDays == nil || *feed.EntryRetentionDays != 7 {
 		t.Fatalf(`Expected a retention period of 7 days, got %v`, feed.EntryRetentionDays)
 	}

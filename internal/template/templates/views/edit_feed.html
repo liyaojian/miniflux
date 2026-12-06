@@ -66,15 +66,8 @@
             <label for="form-description">{{ t "form.feed.label.description" }}</label>
             <textarea name="description" id="form-description" cols="40" rows="10" >{{ .form.Description }}</textarea>
 
-            <label for="form-entry-retention-mode">{{ t "form.feed.label.entry_retention" }}</label>
-            <select id="form-entry-retention-mode" name="entry_retention_mode">
-                <option value="global" {{ if eq .form.EntryRetentionMode "global" }}selected{{ end }}>{{ t "form.feed.label.entry_retention_global" }}</option>
-                <option value="forever" {{ if eq .form.EntryRetentionMode "forever" }}selected{{ end }}>{{ t "form.feed.label.entry_retention_forever" }}</option>
-                <option value="custom" {{ if eq .form.EntryRetentionMode "custom" }}selected{{ end }}>{{ t "form.feed.label.entry_retention_custom" }}</option>
-            </select>
-
             <label for="form-entry-retention-days">{{ t "form.feed.label.entry_retention_days" }}</label>
-            <input type="number" name="entry_retention_days" id="form-entry-retention-days" min="1" max="36500" value="{{ if .form.EntryRetentionDays }}{{ .form.EntryRetentionDays }}{{ end }}">
+            <input type="number" name="entry_retention_days" id="form-entry-retention-days" min="0" max="36500" step="1" value="{{ .form.EntryRetentionDays }}" placeholder="{{ t "form.feed.label.entry_retention_global" }}">
             <div class="form-help">{{ t "form.feed.help.entry_retention" }}</div>
 
             {{ if not .form.CategoryHidden }}
