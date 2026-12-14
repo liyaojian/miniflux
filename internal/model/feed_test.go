@@ -410,3 +410,27 @@ func TestFeedModificationRequestPatchEntryRetentionDays(t *testing.T) {
 		})
 	}
 }
+
+func TestFeedModificationRequestPatchFavorite(t *testing.T) {
+	testCases := []struct {
+		name     string
+		current  bool
+		request  *bool
+		expected bool
+	}{
+		{name: "omitted keeps true", current: true, request: nil, expected: true},
+		{name: "omitted keeps false", current: false, request: nil, expected: false},
+		{name: "enable favorite", current: false, request: new(true), expected: true},
+		{name: "disable favorite", current: true, request: new(false), expected: false},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			feed := &Feed{Favorite: tc.current}
+			(&FeedModificationRequest{Favorite: tc.request}).Patch(feed)
+			if feed.Favorite != tc.expected {
+				t.Fatalf(`Expected favorite=%v, got %v`, tc.expected, feed.Favorite)
+			}
+		})
+	}
+}

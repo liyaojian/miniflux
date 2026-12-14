@@ -285,6 +285,80 @@ func TestUpdateFeedEntryRetentionDays(t *testing.T) {
 	}
 }
 
+func TestFeedFavorite(t *testing.T) {
+	t.Parallel()
+
+	regularUserClient, _ := newRegularUser(t)
+
+	// Default feed has favorite=false.
+	feedID := servertest.NewFeedFixture(t).Subscribe(t, regularUserClient)
+
+	feed, err := regularUserClient.Feed(feedID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if feed.Favorite {
+		t.Fatal(`A new feed should not be favorite by default`)
+	}
+
+	// Enable favorite.
+	updatedFeed, err := regularUserClient.UpdateFeed(feedID, &miniflux.FeedModificationRequest{Favorite: new(true)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !updatedFeed.Favorite {
+		t.Fatal(`Expected feed to be favorite`)
+	}
+
+	// Updating another field preserves favorite.
+	updatedFeed, err = regularUserClient.UpdateFeed(feedID, &miniflux.FeedModificationRequest{Title: new("Favorite Feed")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !updatedFeed.Favorite {
+		t.Fatal(`Expected feed to remain favorite after updating title`)
+	}
+
+	// Entries include feed.favorite.
+	entries, err := regularUserClient.FeedEntries(feedID, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries.Entries) == 0 {
+		t.Fatal(`Expected at least one entry`)
+	}
+	if !entries.Entries[0].Feed.Favorite {
+		t.Fatal(`Expected entry.Feed.Favorite to be true`)
+	}
+
+	// Disable favorite.
+	updatedFeed, err = regularUserClient.UpdateFeed(feedID, &miniflux.FeedModificationRequest{Favorite: new(false)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updatedFeed.Favorite {
+		t.Fatal(`Expected feed favorite to be false`)
+	}
+
+	// Create feed with favorite=true directly.
+	fixture := servertest.NewFeedFixture(t)
+	favFeedID, err := regularUserClient.CreateFeed(&miniflux.FeedCreationRequest{
+		FeedURL:  fixture.FeedURL,
+		Favorite: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	favFeed, err := regularUserClient.Feed(favFeedID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !favFeed.Favorite {
+		t.Fatal(`Expected created feed to have favorite=true`)
+	}
+}
+
 func TestCannotHaveDuplicateFeedWhenUpdatingFeed(t *testing.T) {
 	t.Parallel()
 

@@ -195,6 +195,7 @@
     "form.feed.label.entry_retention_days": "条目保存天数",
     "form.feed.help.entry_retention": "留空表示跟随全局清理设置，填 0 表示永久保存。对已读和未读条目都适用；加星标和已分享的条目永远不会被删除。永久保存会让数据库持续增长。",
     "form.feed.label.disabled": "不刷新此订阅",
+    "form.feed.label.favorite": "特别关注",
     "form.feed.label.feed_password": "订阅源密码",
     "form.feed.label.feed_url": "订阅源 URL",
     "form.feed.label.feed_username": "订阅源用户名",

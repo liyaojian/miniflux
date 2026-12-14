@@ -37,6 +37,7 @@ type FeedForm struct {
 	Disabled                    bool
 	NoMediaPlayer               bool
 	HideGlobally                bool
+	Favorite                    bool
 	CategoryHidden              bool // Category has "hide_globally"
 
 	NtfyEnabled  bool
@@ -107,6 +108,7 @@ func (f FeedForm) Merge(feed *model.Feed) *model.Feed {
 	feed.Disabled = f.Disabled
 	feed.NoMediaPlayer = f.NoMediaPlayer
 	feed.HideGlobally = f.HideGlobally
+	feed.Favorite = f.Favorite
 	feed.AppriseServiceURLs = f.AppriseServiceURLs
 	feed.WebhookURL = f.WebhookURL
 	feed.DisableHTTP2 = f.DisableHTTP2
@@ -166,6 +168,7 @@ func NewFeedForm(r *http.Request) *FeedForm {
 		Disabled:                    r.FormValue("disabled") == "1",
 		NoMediaPlayer:               r.FormValue("no_media_player") == "1",
 		HideGlobally:                r.FormValue("hide_globally") == "1",
+		Favorite:                    r.FormValue("favorite") == "1",
 		AppriseServiceURLs:          r.FormValue("apprise_service_urls"),
 		WebhookURL:                  r.FormValue("webhook_url"),
 		DisableHTTP2:                r.FormValue("disable_http2") == "1",

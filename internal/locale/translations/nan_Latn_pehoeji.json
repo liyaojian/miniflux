@@ -195,6 +195,7 @@
     "form.feed.label.entry_retention_days": "Number of days to keep entries",
     "form.feed.help.entry_retention": "Leave empty to follow the global cleanup settings, or enter 0 to keep entries forever. Applies to read and unread entries; starred and shared entries are never removed. Keeping entries forever makes the database grow over time.",
     "form.feed.label.disabled": "Mài tha̍k chit ê siau-sit lâi-goân ê sin siau-sit",
+    "form.feed.label.favorite": "Te̍k-pia̍t koan-chù",
     "form.feed.label.feed_password": "Siau-sit lâi-goân bi̍t-bé",
     "form.feed.label.feed_url": "Siau-sit lâi-goân bāng-chí",
     "form.feed.label.feed_username": "Siau-sit lâi-goân kháu-chō miâ",

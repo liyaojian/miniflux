@@ -195,6 +195,7 @@
     "form.feed.label.entry_retention_days": "項目保存天數",
     "form.feed.help.entry_retention": "留空表示依照全域清理設定，填 0 表示永久保存。適用於已讀與未讀項目；加星號與已分享的項目永遠不會被刪除。永久保存會讓資料庫持續增長。",
     "form.feed.label.disabled": "不要更新此 Feed",
+    "form.feed.label.favorite": "特別關注",
     "form.feed.label.feed_password": "Feed 密碼",
     "form.feed.label.feed_url": "Feed 網址",
     "form.feed.label.feed_username": "Feed 使用者名稱",

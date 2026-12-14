@@ -186,7 +186,8 @@ func (f *feedQueryBuilder) GetFeeds() (model.Feeds, error) {
 			f.pushover_priority,
 			f.proxy_url,
 			f.ignore_entry_updates,
-			f.entry_retention_days
+			f.entry_retention_days,
+			f.favorite
 		FROM
 			feeds f
 		LEFT JOIN
@@ -271,6 +272,7 @@ func (f *feedQueryBuilder) GetFeeds() (model.Feeds, error) {
 			&feed.ProxyURL,
 			&feed.IgnoreEntryUpdates,
 			&feed.EntryRetentionDays,
+			&feed.Favorite,
 		)
 		if err != nil {
 			return nil, fmt.Errorf(`store: unable to fetch feeds row: %w`, err)

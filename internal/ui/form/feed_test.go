@@ -83,3 +83,40 @@ func TestFeedFormMergeEntryRetention(t *testing.T) {
 		t.Fatalf(`Expected a retention period of 7 days, got %v`, feed.EntryRetentionDays)
 	}
 }
+
+func TestNewFeedFormFavorite(t *testing.T) {
+	testCases := []struct {
+		name     string
+		values   url.Values
+		expected bool
+	}{
+		{name: "checked", values: url.Values{"favorite": {"1"}}, expected: true},
+		{name: "unchecked", values: url.Values{}, expected: false},
+		{name: "other value", values: url.Values{"favorite": {"0"}}, expected: false},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			r := httptest.NewRequest("POST", "/", strings.NewReader(tc.values.Encode()))
+			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+
+			if got := NewFeedForm(r).Favorite; got != tc.expected {
+				t.Fatalf(`Expected favorite=%v, got %v`, tc.expected, got)
+			}
+		})
+	}
+}
+
+func TestFeedFormMergeFavorite(t *testing.T) {
+	feed := &model.Feed{Category: &model.Category{}}
+
+	FeedForm{Favorite: true}.Merge(feed)
+	if !feed.Favorite {
+		t.Fatal(`Expected feed.Favorite to be true`)
+	}
+
+	FeedForm{Favorite: false}.Merge(feed)
+	if feed.Favorite {
+		t.Fatal(`Expected feed.Favorite to be false`)
+	}
+}

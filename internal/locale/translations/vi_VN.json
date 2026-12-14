@@ -195,6 +195,7 @@
     "form.feed.label.entry_retention_days": "Number of days to keep entries",
     "form.feed.help.entry_retention": "Leave empty to follow the global cleanup settings, or enter 0 to keep entries forever. Applies to read and unread entries; starred and shared entries are never removed. Keeping entries forever makes the database grow over time.",
     "form.feed.label.disabled": "Không làm mới nguồn tin này",
+    "form.feed.label.favorite": "Yêu thích",
     "form.feed.label.feed_password": "Mật khẩu nguồn tin",
     "form.feed.label.feed_url": "URL nguồn tin",
     "form.feed.label.feed_username": "Tên người dùng nguồn tin",

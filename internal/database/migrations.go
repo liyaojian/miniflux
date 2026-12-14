@@ -1625,4 +1625,11 @@ var migrations = [...]func(tx *sql.Tx) error{
 		`)
 		return err
 	},
+	func(tx *sql.Tx) (err error) {
+		_, err = tx.Exec(`
+			ALTER TABLE feeds ADD COLUMN favorite boolean NOT NULL DEFAULT false;
+			CREATE INDEX feeds_user_id_favorite_idx ON feeds (user_id) WHERE favorite IS TRUE;
+		`)
+		return err
+	},
 }

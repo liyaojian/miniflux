@@ -195,6 +195,7 @@
     "form.feed.label.entry_retention_days": "Number of days to keep entries",
     "form.feed.help.entry_retention": "Leave empty to follow the global cleanup settings, or enter 0 to keep entries forever. Applies to read and unread entries; starred and shared entries are never removed. Keeping entries forever makes the database grow over time.",
     "form.feed.label.disabled": "このフィードを更新しない",
+    "form.feed.label.favorite": "お気に入り",
     "form.feed.label.feed_password": "フィードのパスワード",
     "form.feed.label.feed_url": "フィード URL",
     "form.feed.label.feed_username": "フィードのユーザー名",
